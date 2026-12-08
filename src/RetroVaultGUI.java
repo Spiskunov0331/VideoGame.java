@@ -1,6 +1,8 @@
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.io.File;
 import java.sql.SQLException;
@@ -12,12 +14,20 @@ import java.util.List;
  * November 8, 2026
  * RetroVaultGUI.java
  *
- * Graphical User Interface controller for Phase 4 of the RetroVault DMS.
+ * Graphical User Interface controller for Phase 4 and the final release of the RetroVault DMS.
  * Connects directly to a user-supplied SQLite relational database file via JDBC,
  * providing full CRUD operations, live synchronized tabular rendering, defensive
- * input validation, and real-time custom valuation calculations.
+ * input validation, real-time custom valuation calculations, and explicit UI color styling.
  */
 public class RetroVaultGUI extends JFrame {
+
+    private static final Color BRAND_NAVY = new Color(20, 33, 61);
+    private static final Color BRAND_ACCENT = new Color(229, 57, 53);
+    private static final Color BG_CANVAS = new Color(238, 242, 247);
+    private static final Color CARD_BG = Color.WHITE;
+    private static final Color TEXT_DARK = new Color(24, 32, 46);
+    private static final Color HEADER_BG = new Color(30, 58, 95);
+    private static final Color ROW_ALT = new Color(244, 247, 252);
 
     private DatabaseManager dbManager;
     private DefaultTableModel tableModel;
@@ -43,12 +53,18 @@ public class RetroVaultGUI extends JFrame {
     }
 
     /**
-     * Main entry point for Phase 4; instantiates the desktop dashboard
-     * on the Swing Event Dispatch Thread.
+     * Main entry point for the RetroVault DMS application; sets a cross-platform look
+     * and feel where needed and instantiates the desktop dashboard on the Swing EDT.
      *
      * @param args command line arguments
      */
     public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+        } catch (Exception ignored) {
+            // Fall back to default system Look and Feel if cross-platform L&F is unavailable
+        }
+
         SwingUtilities.invokeLater(() -> {
             RetroVaultGUI app = new RetroVaultGUI();
             app.setVisible(true);
@@ -56,23 +72,30 @@ public class RetroVaultGUI extends JFrame {
     }
 
     /**
-     * Assembles the primary dashboard layout, database connection toolbar,
+     * Assembles the primary dashboard layout, branding header, database connection toolbar,
      * catalog table, form controls, and action buttons.
      *
      * @return true upon successful UI assembly
      */
     public boolean initializeUI() {
-        setTitle("RetroVault DMS - Video Game Inventory Management (Phase 4: SQLite Database)");
+        setTitle("RetroVault DMS - Video Game Inventory Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1150, 720);
-        setMinimumSize(new Dimension(1000, 620));
+        setSize(1180, 750);
+        setMinimumSize(new Dimension(1020, 640));
         setLocationRelativeTo(null);
 
         JPanel mainPanel = new JPanel(new BorderLayout(12, 12));
-        mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
-        mainPanel.setBackground(new Color(245, 247, 250));
+        mainPanel.setOpaque(true);
+        mainPanel.setBackground(BG_CANVAS);
+        mainPanel.setBorder(new EmptyBorder(14, 14, 14, 14));
 
-        mainPanel.add(buildTopDatabaseBar(), BorderLayout.NORTH);
+        JPanel northWrapper = new JPanel(new BorderLayout(0, 10));
+        northWrapper.setOpaque(true);
+        northWrapper.setBackground(BG_CANVAS);
+        northWrapper.add(buildBrandBanner(), BorderLayout.NORTH);
+        northWrapper.add(buildTopDatabaseBar(), BorderLayout.CENTER);
+
+        mainPanel.add(northWrapper, BorderLayout.NORTH);
         mainPanel.add(buildCenterTablePanel(), BorderLayout.CENTER);
         mainPanel.add(buildLeftFormPanel(), BorderLayout.WEST);
         mainPanel.add(buildBottomActionBar(), BorderLayout.SOUTH);
@@ -82,33 +105,64 @@ public class RetroVaultGUI extends JFrame {
     }
 
     /**
+     * Builds the branded RetroVault header banner with high-contrast colors and typography.
+     *
+     * @return a styled JPanel banner
+     */
+    private JPanel buildBrandBanner() {
+        JPanel banner = new JPanel(new BorderLayout());
+        banner.setOpaque(true);
+        banner.setBackground(BRAND_NAVY);
+        banner.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 4, 0, BRAND_ACCENT),
+                new EmptyBorder(10, 16, 10, 16)
+        ));
+
+        JLabel lblTitle = new JLabel("RETROVAULT DMS");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblTitle.setForeground(Color.WHITE);
+
+        JLabel lblTagline = new JLabel("Collector & Retail Video Game Inventory  |  SQLite Relational Backend");
+        lblTagline.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblTagline.setForeground(new Color(203, 213, 225));
+
+        banner.add(lblTitle, BorderLayout.WEST);
+        banner.add(lblTagline, BorderLayout.EAST);
+        return banner;
+    }
+
+    /**
      * Constructs the database connection toolbar allowing users to enter or browse
      * for any SQLite file path without hardcoding. Satisfies Rubric Test 2.
      *
      * @return a JPanel containing connection controls
      */
     public JPanel buildTopDatabaseBar() {
-        JPanel dbPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        JPanel dbPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        dbPanel.setOpaque(true);
+        dbPanel.setBackground(CARD_BG);
         dbPanel.setBorder(BorderFactory.createTitledBorder("Database Connection"));
-        dbPanel.setBackground(Color.WHITE);
 
         JLabel lblPath = new JLabel("SQLite DB File Path:");
         lblPath.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblPath.setForeground(TEXT_DARK);
 
         txtDbPath = new JTextField("retrovault.db", 26);
         txtDbPath.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        txtDbPath.setBackground(Color.WHITE);
+        txtDbPath.setForeground(TEXT_DARK);
 
         JButton btnBrowse = new JButton("Browse...");
-        styleButton(btnBrowse, new Color(74, 85, 104));
+        styleButton(btnBrowse, new Color(71, 85, 105));
         btnBrowse.addActionListener(e -> handleBrowseDatabase());
 
         JButton btnConnect = new JButton("Connect & Load Database");
-        styleButton(btnConnect, new Color(43, 108, 176));
+        styleButton(btnConnect, new Color(29, 78, 216));
         btnConnect.addActionListener(e -> handleConnectDatabase());
 
         lblDbStatus = new JLabel("Status: Disconnected");
         lblDbStatus.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblDbStatus.setForeground(new Color(197, 48, 48));
+        lblDbStatus.setForeground(new Color(185, 28, 28));
 
         dbPanel.add(lblPath);
         dbPanel.add(txtDbPath);
@@ -121,14 +175,15 @@ public class RetroVaultGUI extends JFrame {
 
     /**
      * Builds the central tabular view reflecting records directly queried
-     * from the database.
+     * from the database with explicit header and row colors.
      *
      * @return a JPanel containing the JTable inside a scroll pane
      */
     public JPanel buildCenterTablePanel() {
         JPanel centerPanel = new JPanel(new BorderLayout());
+        centerPanel.setOpaque(true);
+        centerPanel.setBackground(CARD_BG);
         centerPanel.setBorder(BorderFactory.createTitledBorder("Database Catalog Overview"));
-        centerPanel.setBackground(Color.WHITE);
 
         String[] columnNames = {"Game ID", "Title", "Platform", "Base Price ($)", "Stock Qty", "Collector Edition"};
         tableModel = new DefaultTableModel(columnNames, 0) {
@@ -141,9 +196,36 @@ public class RetroVaultGUI extends JFrame {
         gamesTable = new JTable(tableModel);
         gamesTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         gamesTable.setRowHeight(26);
+        gamesTable.setBackground(Color.WHITE);
+        gamesTable.setForeground(TEXT_DARK);
+        gamesTable.setGridColor(new Color(203, 213, 225));
+        gamesTable.setSelectionBackground(new Color(219, 234, 254));
+        gamesTable.setSelectionForeground(BRAND_NAVY);
         gamesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        gamesTable.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        gamesTable.getTableHeader().setBackground(new Color(226, 232, 240));
+
+        gamesTable.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus,
+                                                           int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                c.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+                if (isSelected) {
+                    c.setBackground(new Color(219, 234, 254));
+                    c.setForeground(BRAND_NAVY);
+                } else {
+                    c.setBackground(row % 2 == 0 ? Color.WHITE : ROW_ALT);
+                    c.setForeground(TEXT_DARK);
+                }
+                return c;
+            }
+        });
+
+        JTableHeader header = gamesTable.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        header.setBackground(HEADER_BG);
+        header.setForeground(Color.WHITE);
+        header.setOpaque(true);
 
         gamesTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -152,6 +234,7 @@ public class RetroVaultGUI extends JFrame {
         });
 
         JScrollPane scrollPane = new JScrollPane(gamesTable);
+        scrollPane.getViewport().setBackground(Color.WHITE);
         centerPanel.add(scrollPane, BorderLayout.CENTER);
 
         return centerPanel;
@@ -164,9 +247,10 @@ public class RetroVaultGUI extends JFrame {
      */
     public JPanel buildLeftFormPanel() {
         JPanel leftPanel = new JPanel(new GridBagLayout());
-        leftPanel.setPreferredSize(new Dimension(310, 0));
+        leftPanel.setOpaque(true);
+        leftPanel.setPreferredSize(new Dimension(315, 0));
         leftPanel.setBorder(BorderFactory.createTitledBorder("Record Details (CRUD Form)"));
-        leftPanel.setBackground(Color.WHITE);
+        leftPanel.setBackground(CARD_BG);
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
@@ -176,58 +260,61 @@ public class RetroVaultGUI extends JFrame {
         int row = 0;
 
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Game ID:"), gbc);
+        leftPanel.add(createFormLabel("Game ID:"), gbc);
         gbc.gridx = 1;
-        txtId = new JTextField();
+        txtId = createFormTextField();
         leftPanel.add(txtId, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Title:"), gbc);
+        leftPanel.add(createFormLabel("Title:"), gbc);
         gbc.gridx = 1;
-        txtTitle = new JTextField();
+        txtTitle = createFormTextField();
         leftPanel.add(txtTitle, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Platform:"), gbc);
+        leftPanel.add(createFormLabel("Platform:"), gbc);
         gbc.gridx = 1;
-        txtPlatform = new JTextField();
+        txtPlatform = createFormTextField();
         leftPanel.add(txtPlatform, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Base Price:"), gbc);
+        leftPanel.add(createFormLabel("Base Price:"), gbc);
         gbc.gridx = 1;
-        txtPrice = new JTextField();
+        txtPrice = createFormTextField();
         leftPanel.add(txtPrice, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Quantity:"), gbc);
+        leftPanel.add(createFormLabel("Quantity:"), gbc);
         gbc.gridx = 1;
-        txtStock = new JTextField();
+        txtStock = createFormTextField();
         leftPanel.add(txtStock, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row;
-        leftPanel.add(new JLabel("Collector's:"), gbc);
+        leftPanel.add(createFormLabel("Collector's:"), gbc);
         gbc.gridx = 1;
         chkCollector = new JCheckBox("Special Edition");
-        chkCollector.setBackground(Color.WHITE);
+        chkCollector.setOpaque(true);
+        chkCollector.setBackground(CARD_BG);
+        chkCollector.setForeground(TEXT_DARK);
+        chkCollector.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         leftPanel.add(chkCollector, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
         JButton btnAdd = new JButton("Add Record to DB (Create)");
-        styleButton(btnAdd, new Color(47, 133, 90));
+        styleButton(btnAdd, new Color(21, 128, 61));
         btnAdd.addActionListener(e -> handleAddRecord());
         leftPanel.add(btnAdd, gbc);
 
         row++;
         gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
         JButton btnClear = new JButton("Clear Form");
-        styleButton(btnClear, new Color(113, 128, 150));
+        styleButton(btnClear, new Color(100, 116, 139));
         btnClear.addActionListener(e -> clearFormFields());
         leftPanel.add(btnClear, gbc);
 
@@ -235,34 +322,35 @@ public class RetroVaultGUI extends JFrame {
     }
 
     /**
-     * Constructs the action toolbar containing Update, Delete, Valuation,
+     * Constructs the action toolbar containing Refresh, Update, Delete, Valuation,
      * and Exit controls.
      *
      * @return a JPanel containing action buttons
      */
     public JPanel buildBottomActionBar() {
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 10));
+        bottomPanel.setOpaque(true);
         bottomPanel.setBorder(BorderFactory.createTitledBorder("Database Operations (CRUD & Actions)"));
-        bottomPanel.setBackground(Color.WHITE);
+        bottomPanel.setBackground(CARD_BG);
 
         JButton btnRefresh = new JButton("Refresh DB View");
-        styleButton(btnRefresh, new Color(49, 130, 206));
+        styleButton(btnRefresh, new Color(2, 132, 199));
         btnRefresh.addActionListener(e -> refreshTableData());
 
         JButton btnUpdate = new JButton("Update Record in DB");
-        styleButton(btnUpdate, new Color(214, 158, 46));
+        styleButton(btnUpdate, new Color(180, 83, 9));
         btnUpdate.addActionListener(e -> handleUpdateRecord());
 
         JButton btnDelete = new JButton("Delete Record from DB");
-        styleButton(btnDelete, new Color(229, 62, 62));
+        styleButton(btnDelete, new Color(185, 28, 28));
         btnDelete.addActionListener(e -> handleDeleteRecord());
 
         JButton btnCustom = new JButton("Run Valuation & Discounts");
-        styleButton(btnCustom, new Color(107, 70, 193));
+        styleButton(btnCustom, new Color(109, 40, 217));
         btnCustom.addActionListener(e -> handleCustomAction());
 
         JButton btnExit = new JButton("Exit Application");
-        styleButton(btnExit, new Color(26, 32, 44));
+        styleButton(btnExit, BRAND_NAVY);
         btnExit.addActionListener(e -> handleExit());
 
         bottomPanel.add(btnRefresh);
@@ -272,6 +360,32 @@ public class RetroVaultGUI extends JFrame {
         bottomPanel.add(btnExit);
 
         return bottomPanel;
+    }
+
+    /**
+     * Creates a styled label for form rows.
+     *
+     * @param text the label text
+     * @return a styled JLabel
+     */
+    private JLabel createFormLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setForeground(TEXT_DARK);
+        return label;
+    }
+
+    /**
+     * Creates a styled text field for form inputs.
+     *
+     * @return a styled JTextField
+     */
+    private JTextField createFormTextField() {
+        JTextField field = new JTextField();
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        field.setBackground(Color.WHITE);
+        field.setForeground(TEXT_DARK);
+        return field;
     }
 
     /**
@@ -308,7 +422,7 @@ public class RetroVaultGUI extends JFrame {
             boolean connected = dbManager.connect(path);
             if (connected) {
                 lblDbStatus.setText("Status: Connected (" + new File(path).getName() + ")");
-                lblDbStatus.setForeground(new Color(47, 133, 90));
+                lblDbStatus.setForeground(new Color(21, 128, 61));
                 refreshTableData();
                 JOptionPane.showMessageDialog(this,
                         "Successfully connected to SQLite database:\n" + path,
@@ -317,7 +431,7 @@ public class RetroVaultGUI extends JFrame {
             }
         } catch (SQLException ex) {
             lblDbStatus.setText("Status: Connection Failed");
-            lblDbStatus.setForeground(new Color(197, 48, 48));
+            lblDbStatus.setForeground(new Color(185, 28, 28));
             JOptionPane.showMessageDialog(this,
                     "Database Error: " + ex.getMessage(),
                     "Connection Failed", JOptionPane.ERROR_MESSAGE);
@@ -621,6 +735,8 @@ public class RetroVaultGUI extends JFrame {
 
             JTextArea textArea = new JTextArea(report.toString());
             textArea.setFont(new Font("Consolas", Font.PLAIN, 12));
+            textArea.setBackground(new Color(248, 250, 252));
+            textArea.setForeground(TEXT_DARK);
             textArea.setEditable(false);
             JScrollPane scrollPane = new JScrollPane(textArea);
             scrollPane.setPreferredSize(new Dimension(680, 360));
@@ -734,13 +850,15 @@ public class RetroVaultGUI extends JFrame {
     }
 
     /**
-     * Formats buttons for visual hierarchy and readability.
+     * Formats buttons with explicit opaque colors, borders, and readable text.
      *
      * @param btn the JButton to style
      * @param bg  the background Color to apply
      * @return true always
      */
     public boolean styleButton(JButton btn, Color bg) {
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
         btn.setBackground(bg);
         btn.setForeground(Color.WHITE);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
